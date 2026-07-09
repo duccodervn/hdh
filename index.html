@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Trắc nghiệm Linux</title>
+<style>
+:root{
+  --bg:#0b0e0a;
+  --panel:#12160f;
+  --card:#171c13;
+  --line:#2a3320;
+  --amber:#ffb000;
+  --amber-dim:#8a6a1a;
+  --text:#d8dcc9;
+  --text-dim:#7c8570;
+  --green:#7ee787;
+  --green-bg:rgba(126,231,135,0.08);
+  --red:#ff6b6b;
+  --red-bg:rgba(255,107,107,0.08);
+  --mono: 'Courier New', 'Fira Code', monospace;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh;padding:24px 16px 60px;}
+.wrap{max-width:760px;margin:0 auto;}
+
+.crt-header{border:1px solid var(--line);background:var(--panel);padding:16px 20px;border-radius:4px;margin-bottom:18px;position:relative;overflow:hidden;}
+.crt-header::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);animation:scan 4s linear infinite;}
+@keyframes scan{0%{transform:translateX(-100%);}100%{transform:translateX(100%);}}
+.prompt-line{color:var(--amber-dim);font-size:12px;letter-spacing:0.5px;}
+.title{color:var(--amber);font-size:20px;font-weight:bold;margin:6px 0 2px;}
+.subtitle{color:var(--text-dim);font-size:13px;}
+
+.statbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.stat{flex:1;min-width:90px;border:1px solid var(--line);background:var(--panel);padding:8px 10px;border-radius:4px;text-align:center;}
+.stat .num{font-size:18px;color:var(--amber);font-weight:bold;}
+.stat .lbl{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;}
+
+.progress-track{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-bottom:16px;}
+.progress-fill{height:100%;background:var(--amber);transition:width .3s;}
+
+.controls{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+select{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:7px 10px;border-radius:4px;font-family:var(--mono);font-size:12px;flex:1;min-width:160px;}
+.toggle-btn{background:var(--panel);color:var(--text-dim);border:1px solid var(--line);padding:7px 12px;border-radius:4px;font-family:var(--mono);font-size:12px;cursor:pointer;}
+.toggle-btn.active{color:var(--amber);border-color:var(--amber-dim);}
+
+.qcard{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:20px;margin-bottom:14px;min-height:220px;}
+.face-tag{font-size:10px;color:var(--amber-dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;display:flex;justify-content:space-between;}
+.qtype-badge{font-size:9px;padding:2px 7px;border-radius:10px;border:1px solid var(--amber-dim);color:var(--amber-dim);}
+.qtext{font-size:15px;line-height:1.55;white-space:pre-wrap;margin-bottom:16px;}
+
+.opt-list{display:flex;flex-direction:column;gap:8px;}
+.opt{
+  text-align:left;padding:10px 14px;border:1px solid var(--line);background:var(--panel);
+  color:var(--text);border-radius:4px;font-family:var(--mono);font-size:13.5px;cursor:pointer;line-height:1.4;
+}
+.opt:hover{border-color:var(--amber-dim);}
+.opt.correct{border-color:var(--green);background:var(--green-bg);color:var(--green);}
+.opt.wrong{border-color:var(--red);background:var(--red-bg);color:var(--red);}
+.opt.disabled{cursor:default;}
+.opt.dim{opacity:.45;}
+
+.explain{margin-top:14px;padding:12px 14px;border-left:2px solid var(--amber-dim);background:var(--panel);font-size:13px;color:var(--text-dim);white-space:pre-wrap;line-height:1.6;}
+
+textarea{
+  width:100%;min-height:110px;background:var(--panel);color:var(--text);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;font-family:var(--mono);font-size:13.5px;resize:vertical;margin-bottom:10px;
+}
+.grade-btn{background:var(--panel);color:var(--amber);border:1px solid var(--amber-dim);padding:10px 16px;border-radius:4px;font-family:var(--mono);font-size:13px;cursor:pointer;}
+.grade-btn:disabled{opacity:.4;cursor:default;}
+
+.score-box{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);}
+.score-pct{font-size:26px;font-weight:bold;margin-bottom:8px;}
+.score-pct.good{color:var(--green);}
+.score-pct.mid{color:var(--amber);}
+.score-pct.low{color:var(--red);}
+.idea-row{font-size:12.5px;padding:4px 0;display:flex;gap:8px;align-items:flex-start;}
+.idea-mark{width:14px;flex-shrink:0;}
+.idea-mark.yes{color:var(--green);}
+.idea-mark.no{color:var(--red);}
+.model-answer{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:13px;color:var(--text-dim);white-space:pre-wrap;line-height:1.6;}
+.model-answer .lbl{color:var(--amber-dim);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px;}
+
+.nav-row{display:flex;gap:8px;}
+.nav-btn{flex:1;background:var(--panel);color:var(--text);border:1px solid var(--line);padding:11px;border-radius:4px;font-family:var(--mono);font-size:13px;cursor:pointer;}
+.nav-btn:active{background:var(--card);}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-dim);}
+.empty-state .big{color:var(--green);font-size:32px;margin-bottom:10px;}
+
+.footer-note{margin-top:22px;font-size:11px;color:var(--text-dim);text-align:center;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="crt-header">
+    <div class="prompt-line">root@localhost:~# ./trac_nghiem_linux.sh</div>
+    <div class="title">Trắc nghiệm ôn thi Linux OS</div>
+    <div class="subtitle">Trắc nghiệm chấm ngay · câu tự luận chấm theo % ý đúng</div>
+  </div>
+
+  <div class="statbar">
+    <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">tổng số</div></div>
+    <div class="stat"><div class="num" id="statDone">0</div><div class="lbl">đã làm</div></div>
+    <div class="stat"><div class="num" id="statAvg">0%</div><div class="lbl">điểm TB</div></div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <div class="controls">
+    <select id="categorySelect"></select>
+    <button class="toggle-btn" id="shuffleBtn">Xáo trộn</button>
+    <button class="toggle-btn" id="resetBtn">Làm lại từ đầu</button>
+  </div>
+
+  <div class="qcard" id="qcard"></div>
+
+  <div class="nav-row">
+    <button class="nav-btn" id="prevBtn">‹ Câu trước</button>
+    <button class="nav-btn" id="nextBtn">Câu sau ›</button>
+  </div>
+
+  <div class="footer-note">
+    Đáp án các câu trắc nghiệm dựa trên nguyên lý Linux chuẩn (một số câu chưa có đáp án sẵn trong file gốc đã được bổ sung) — nếu thầy/cô có barem riêng, hãy đối chiếu lại.<br>
+    Câu tự luận chấm bằng cách so khớp ý chính (không phân biệt dấu/hoa-thường), không lưu qua lần sau.
+  </div>
+
+</div>
+
+<script>
+// ---------- DATA ----------
+const DATA = [
+{cat:"Cơ bản shell", type:"mcq",
+ q:"Khi đăng nhập vào Linux bằng root, dấu nhắc lệnh sẽ là gì?",
+ options:["$","#","&gt;","%"], correct:1,
+ explain:"# là dấu nhắc khi ở quyền root (bất kỳ shell nào). $ = Bourne/Korn/Bash cho user thường, % = C shell, ~ = tcsh."},
+
+{cat:"Cơ bản shell", type:"essay",
+ q:"Lệnh nào cho biết bạn đang làm việc ở shell nào?",
+ model:"echo $SHELL",
+ ideas:[{label:"Dùng lệnh echo", kws:["echo"]},{label:"Biến $SHELL", kws:["$shell","shell"]}]},
+
+{cat:"Cơ bản shell", type:"mcq",
+ q:"$useradd \"Phan Vinh Thuan\" –g khoacntt pvthuan (chạy với quyền root) sẽ thực hiện:",
+ options:["Tạo một account là pvthuan","Tạo một account Phan Vinh Thuan trong group khoacntt","Tạo một account pvthuan trong group khoacntt","Không thực hiện được lệnh này"], correct:3,
+ explain:"useradd chỉ nhận đúng 1 tham số vị trí là LOGIN. Không có -c thì \"Phan Vinh Thuan\" bị hiểu là tham số thừa → lệnh báo lỗi \"too many arguments\", không thực hiện được. Muốn đặt full name phải dùng: useradd -c \"Phan Vinh Thuan\" -g khoacntt pvthuan."},
+
+{cat:"Cơ bản shell", type:"mcq",
+ q:"$userdel -r temp (quyền root) sẽ thực hiện:",
+ options:["Xóa user temp và các file có liên quan","Xóa user temp nhưng không xóa các file có liên quan","Không thực hiện được","Chỉ xóa home directory của user temp"], correct:2,
+ explain:"Theo đáp án chính thức trong đề: lệnh này không thực hiện được (dấu nhắc $ cho thấy đang chạy ở quyền user thường, trong khi userdel cần quyền root)."},
+
+{cat:"Cơ bản shell", type:"mcq",
+ q:"$cat /etc/passwd (user thường) sẽ thực hiện:",
+ options:["Xem nội dung tập tin /etc/passwd","Nhập nội dung để tạo tập tin /etc/passwd","Không thực hiện được","Xem password của root"], correct:0,
+ explain:"/etc/passwd cho phép mọi user đọc (world-readable) vì nhiều lệnh hệ thống cần tra cứu nó."},
+
+{cat:"Cơ bản shell", type:"mcq",
+ q:"$cat /etc/shadow (user thường, không phải root) sẽ thực hiện:",
+ options:["Xem nội dung tập tin /etc/shadow","Nhập nội dung để tạo tập tin /etc/shadow","Không thực hiện được","Xem password đã được mã hóa của root"], correct:2,
+ explain:"/etc/shadow chỉ root mới có quyền đọc (Permission denied với user thường)."},
+
+{cat:"passwd / shadow", type:"essay",
+ q:"/etc/passwd lưu thông tin gì? Khi KHÔNG cài Shadow suite, mỗi dòng có mấy trường và ý nghĩa từng trường?",
+ model:"7 trường: username : password : UID : GID : GECOS (fullname) : home directory : shell mặc định.",
+ ideas:[
+   {label:"Có 7 trường", kws:["7 truong","7 trường","bay truong"]},
+   {label:"username", kws:["username","ten dang nhap","tên đăng nhập"]},
+   {label:"password", kws:["password","mat khau","mật khẩu"]},
+   {label:"UID/GID", kws:["uid","gid"]},
+   {label:"GECOS/fullname", kws:["gecos","fullname","full name","ho ten","họ tên"]},
+   {label:"home directory", kws:["home","thu muc","thư mục ca nhan","thư mục cá nhân"]},
+   {label:"shell", kws:["shell"]}
+ ]},
+
+{cat:"passwd / shadow", type:"essay",
+ q:"Khi có cài và không cài Shadow suite thì nội dung /etc/passwd khác nhau ra sao?",
+ model:"Khi cài Shadow suite, trường password trong /etc/passwd chỉ còn ký tự 'x' — mật khẩu mã hóa thật sự được chuyển sang lưu ở /etc/shadow.",
+ ideas:[
+   {label:"Password chuyển sang /etc/shadow", kws:["shadow"]},
+   {label:"Trường password trong passwd chỉ còn 'x' (hoặc rỗng)", kws:["x","rong","rỗng","khong con","không còn"]}
+ ]},
+
+{cat:"passwd / shadow", type:"essay",
+ q:"/etc/shadow lưu thông tin gì? Mỗi dòng có mấy trường, ý nghĩa từng trường?",
+ model:"9 trường: username : password mã hóa : ngày đổi mật khẩu gần nhất (từ 1/1/1970) : số ngày tối thiểu trước khi đổi lại : số ngày tối đa mật khẩu có hiệu lực : số ngày cảnh báo trước hạn : số ngày vô hiệu sau khi hết hạn : ngày tài khoản hết hạn : trường dự phòng.",
+ ideas:[
+   {label:"9 trường", kws:["9 truong","9 trường","chin truong"]},
+   {label:"username", kws:["username","ten dang nhap"]},
+   {label:"password mã hóa", kws:["password","mat khau","mật khẩu"]},
+   {label:"ngày đổi mật khẩu gần nhất (từ 1/1/1970)", kws:["1/1/1970","doi mat khau gan nhat","đổi mật khẩu gần nhất","last"]},
+   {label:"số ngày tối thiểu trước khi đổi", kws:["toi thieu","tối thiểu","min"]},
+   {label:"số ngày tối đa mật khẩu hiệu lực", kws:["toi da","tối đa","max"]},
+   {label:"số ngày cảnh báo trước hạn", kws:["canh bao","cảnh báo","warn"]},
+   {label:"số ngày vô hiệu sau hết hạn", kws:["vo hieu","vô hiệu","inact"]},
+   {label:"ngày tài khoản hết hạn", kws:["het han","hết hạn","expire"]}
+ ]},
+
+{cat:"passwd / shadow", type:"essay",
+ q:"Trường thứ 2 của /etc/shadow chứa gì? Nếu là \"!!\" nghĩa là gì? Nếu là \"*\" nghĩa là gì?",
+ model:"Trường 2 = mật khẩu đã mã hóa. \"!!\": tài khoản chưa từng đặt mật khẩu, không đăng nhập bằng password được. \"*\": tài khoản bị khóa, không được phép đăng nhập.",
+ ideas:[
+   {label:"Trường 2 = password mã hóa", kws:["password","mat khau","mật khẩu"]},
+   {label:"\"!!\" = chưa đặt mật khẩu / không login được", kws:["chua co mat khau","chưa có mật khẩu","khong dang nhap","không đăng nhập","chua dat","chưa đặt"]},
+   {label:"\"*\" = tài khoản bị khóa", kws:["khoa","khóa","bi khoa","bị khóa","disable"]}
+ ]},
+
+{cat:"passwd / shadow", type:"essay",
+ q:"usermod -L pvthuan (root) làm gì? Có cách khác không cần lệnh này không?",
+ model:"Khóa tài khoản pvthuan. Cách khác: vào /etc/shadow, thêm dấu \"!\" vào trước chuỗi password của pvthuan.",
+ ideas:[
+   {label:"Khóa tài khoản", kws:["khoa","khóa","lock"]},
+   {label:"Cách khác: thêm dấu ! vào /etc/shadow", kws:["!","shadow"]}
+ ]},
+
+{cat:"passwd / shadow", type:"essay",
+ q:"usermod –U pvthuan (root) làm gì? Có cách khác không?",
+ model:"Mở khóa tài khoản pvthuan. Cách khác: vào /etc/shadow, xóa dấu \"!\" ở đầu chuỗi password của pvthuan.",
+ ideas:[
+   {label:"Mở khóa tài khoản", kws:["mo khoa","mở khóa","unlock"]},
+   {label:"Cách khác: xóa dấu ! trong /etc/shadow", kws:["!","shadow"]}
+ ]},
+
+{cat:"Quản lý user", type:"essay",
+ q:"Login vào root và tạo user thuctap với password tùy ý — nêu các lệnh cần dùng.",
+ model:"useradd thuctap\npasswd thuctap",
+ ideas:[{label:"Lệnh useradd", kws:["useradd"]},{label:"Lệnh passwd", kws:["passwd"]}]},
+
+{cat:"Quản lý user", type:"essay",
+ q:"Đăng nhập bằng user thuctap: a) Lệnh xem thư mục hiện hành? b) Lệnh cd / có tác dụng gì?",
+ model:"a) pwd — xem thư mục hiện hành.\nb) cd / — chuyển về thư mục gốc của hệ thống (root directory /).",
+ ideas:[{label:"pwd để xem thư mục hiện hành", kws:["pwd"]},{label:"cd / chuyển về thư mục gốc", kws:["thu muc goc","thư mục gốc","root directory","chuyen ve","chuyển về"]}]},
+
+{cat:"Quản lý user", type:"mcq",
+ q:"User thuctap: sau khi cd / rồi chạy ls -l, kết quả là gì?",
+ options:["Xem danh sách tập tin và thư mục con trong /home/thuctap","Xem danh sách tập tin và thư mục con của thư mục gốc / (root directory)"], correct:1,
+ explain:"Sau cd /, thư mục hiện hành là / (root directory, khác với /root là home của user root). ls -l lúc này liệt kê nội dung của /."},
+
+{cat:"Thao tác file", type:"essay",
+ q:"Login user thuctap. Nêu lệnh tạo các tập tin text1.txt, text2.txt, text3.txt có nội dung tùy ý.",
+ model:"cat > text1.txt\ncat > text2.txt\ncat > text3.txt",
+ ideas:[{label:"Dùng cat > tên_file", kws:["cat >","cat>"]}]},
+
+{cat:"Thao tác file", type:"mcq",
+ q:"Lệnh cat text1.txt text2.txt text3.txt có tác dụng:",
+ options:["Kết hợp nội dung ba tập tin này thành tập tin text1.txt","Xem nội dung của ba tập tin","Chỉ xem được nội dung của tập tin text1.txt","Không thực hiện được"], correct:1,
+ explain:"cat không có redirect (>) chỉ hiển thị (nối tiếp) nội dung ra màn hình, không ghi thành file mới."},
+
+{cat:"Thao tác file", type:"mcq",
+ q:"Lệnh cat > text1.doc text2.doc sẽ:",
+ options:["Tạo tập tin text1.doc","Tạo tập tin text2.doc","Không thực hiện được","Tạo cả hai tập tin text1.doc và text2.doc"], correct:0,
+ explain:"> chỉ nhận 1 file đích (text1.doc); text2.doc bị hiểu là tham số đọc cho cat và thường gây lỗi vì chưa tồn tại — chỉ text1.doc được tạo."},
+
+{cat:"Thao tác file", type:"mcq",
+ q:"Đang ở user thuctap, lệnh ls -Ra /etc thực hiện công việc:",
+ options:["Không thực hiện được","Liệt kê danh sách thư mục con trong /etc một cách đệ qui (thư mục con và file...)","Chỉ liệt kê tên các thư mục con trong /etc","Chỉ liệt kê danh sách các file có thuộc tính ẩn trong /etc"], correct:1,
+ explain:"-R = đệ quy, -a = hiện cả file/thư mục ẩn — kết hợp lại liệt kê toàn bộ cây thư mục /etc kể cả phần ẩn."},
+
+{cat:"Quản lý user", type:"mcq",
+ q:"Login root, thực hiện lần lượt: su pvthuan; useradd user1 — kết quả?",
+ options:["Tạo user user1, home directory /home/user1","Tạo user user1, home directory /home/pvthuan/user1","Không thực hiện được","Phải biết password của pvthuan mới tạo được user1"], correct:2,
+ explain:"su pvthuan (từ root) không cần mật khẩu, nhưng sau đó bạn đang là pvthuan — một user thường, không có quyền useradd."},
+
+{cat:"Quản lý user", type:"mcq",
+ q:"Login pvthuan, thực hiện lần lượt: su root; useradd temp — kết quả?",
+ options:["Không thực hiện được","Tạo user temp, home directory /home/temp","Tạo user temp, home directory /pvthuan/temp","Nếu biết password của root thì sẽ tạo được user temp"], correct:3,
+ explain:"Từ user thường su sang root bắt buộc phải nhập đúng mật khẩu root. Sau khi vào được root, useradd temp chạy thành công với home /home/temp."},
+
+{cat:"Quyền & chmod", type:"essay",
+ q:"Login pvthuan, tạo text1.txt, text2.txt, text3.txt. Xem quyền được gán cho các tập tin này bằng lệnh gì? Có thể thay đổi quyền ở đây không, bằng lệnh gì?",
+ model:"Xem: ls -l text1.txt text2.txt text3.txt\nCó thể thay đổi bằng lệnh: chmod [option] mode filename",
+ ideas:[{label:"Xem quyền bằng ls -l", kws:["ls -l","ls-l"]},{label:"Đổi quyền bằng chmod", kws:["chmod"]}]},
+
+{cat:"Quyền & chmod", type:"essay",
+ q:"Login pvthuan, tạo thư mục Test. Xem quyền của Test bằng lệnh gì? Có đổi được sticky bit không, bằng lệnh nào?",
+ model:"Xem: ls -l (hoặc ls -ld Test)\nCó thể đổi sticky bit bằng: chmod +t Test (hoặc chmod 1xxx Test)",
+ ideas:[{label:"Xem quyền bằng ls -l", kws:["ls -l","ls-l"]},{label:"Đổi được sticky bit", kws:["duoc","được","co the","có thể"]},{label:"Dùng chmod (+t hoặc 1xxx)", kws:["chmod"]}]},
+
+{cat:"Thao tác file", type:"essay",
+ q:"Tạo tập tin vb1.txt trong thư mục Test. Nêu lệnh xem nội dung 5 dòng đầu tiên của vb1.txt.",
+ model:"cat > vb1.txt\nhead -5 vb1.txt",
+ ideas:[{label:"Tạo file bằng cat >", kws:["cat >","cat>"]},{label:"Xem 5 dòng đầu bằng head -5", kws:["head"]}]},
+
+{cat:"Quyền & chmod", type:"mcq",
+ q:"Login user1, tạo thư mục Test. Lệnh chmod 000 Test sẽ:",
+ options:["Không thực hiện được","Xóa tất cả các quyền truy nhập thư mục Test của user, group và other","Xóa tất cả các quyền truy nhập thư mục Test của group và other, chủ nhân có quyền truy nhập","Vẫn cho phép xem danh sách tập tin và thư mục con trong Test nhưng không cho phép đọc ghi"], correct:1,
+ explain:"chmod 000 = 0 cho cả 3 nhóm quyền (owner/group/other) → không ai có quyền gì trên Test, kể cả chủ sở hữu."},
+
+{cat:"Quyền & chmod", type:"mcq",
+ q:"Login user1, tạo Test. Lần lượt: chmod 070 Test; cat > Test/vb2.txt sẽ cho kết quả:",
+ options:["Xem nội dung tập tin vb2.txt trong Test","Không thực hiện được","Tạo tập tin vb2.txt trong Test","Tạo được vb2.txt nếu sticky bit của Test được gán bằng 1"], correct:1,
+ explain:"chmod 070: owner (chính user1) = 0, group = 7. Linux luôn kiểm tra bit owner trước; owner=0 thì bị từ chối truy cập, dù group có đủ quyền."},
+
+{cat:"Hard/Symbolic link", type:"essay",
+ q:"Lệnh ln text1.txt hlk1.txt: a) làm gì? b) text1.txt và hlk1.txt giống/khác gì nhau? c) Xóa hlk1.txt thì text1.txt có bị xóa theo không? d) Xóa text1.txt thì hlk1.txt có bị xóa theo không?",
+ model:"a) Tạo hard link.\nb) Giống: cùng số inode, cùng nội dung, cùng số liên kết. Khác: chỉ khác tên.\nc) Không.\nd) Không — hlk1.txt vẫn còn nguyên vẹn nội dung (không hề \"vô nghĩa\", vì data vẫn còn, chỉ mất một tên trỏ tới).",
+ ideas:[
+   {label:"a) Tạo hard link", kws:["hard link","hardlink","lien ket cung","liên kết cứng"]},
+   {label:"b) Giống nhau: cùng inode", kws:["inode"]},
+   {label:"b) Khác nhau: chỉ khác tên", kws:["ten","tên","khac ten","khác tên"]},
+   {label:"c) Xóa hlk1.txt không ảnh hưởng text1.txt", kws:["khong","không"]},
+   {label:"d) Xóa text1.txt, hlk1.txt vẫn còn nguyên nội dung", kws:["van con","vẫn còn","khong mat","không mất","nguyen ven","nguyên vẹn"]}
+ ]},
+
+{cat:"Hard/Symbolic link", type:"mcq",
+ q:"Lần lượt: ln text3.txt hlk3.txt; chmod 000 text3.txt sẽ:",
+ options:["Xóa tất cả các quyền truy nhập tập tin text3.txt","Xóa tất cả các quyền truy nhập tập tin text3.txt và hlk3.txt","Xóa tất cả các quyền truy nhập tập tin hlk3.txt","Không thực hiện được"], correct:1,
+ explain:"Hard link dùng chung 1 inode; quyền truy cập là thuộc tính của inode nên cả hai tên đều bị ảnh hưởng."},
+
+{cat:"Hard/Symbolic link", type:"mcq",
+ q:"Lần lượt: ln text3.txt hlk3.txt; chmod 077 text3.txt; cp text3.txt copy3.txt sẽ cho kết quả:",
+ options:["Lệnh cp không thực hiện được (nếu không phải là root)","Sao chép tập tin text3.txt thành tập tin copy3.txt","Tập tin mới copy3.txt có cùng i-node với text3.txt","Tạo tập tin mới copy3.txt có cùng i-node với hlk3.txt"], correct:0,
+ explain:"chmod 077: owner=0 (không đọc được), mà Linux luôn kiểm tra owner trước. Chủ sở hữu (không phải root) không đọc được chính file mình để copy."},
+
+{cat:"Hard/Symbolic link", type:"essay",
+ q:"Khi liệt kê bằng ls -li, làm sao biết một tập tin có mấy hard-link đến nó và tập tin nào là hard-link của nó?",
+ model:"Xem số inode ở cột đầu tiên. Các tập tin có cùng số inode chính là hard-link của nhau.",
+ ideas:[{label:"Xem cột số inode", kws:["inode"]},{label:"File cùng số inode = hard link của nhau", kws:["cung","cùng","giong nhau","giống nhau"]}]},
+
+{cat:"Hard/Symbolic link", type:"essay",
+ q:"Lệnh ln -s vb1.doc slk1.doc thực hiện công việc gì? a) Có cùng i-node không? b) Quyền có giống nhau không? c) Link count của slk1.doc là bao nhiêu? d) ls -l có biết chúng liên quan không, bằng cách nào?",
+ model:"Tạo symbolic link (soft link) slk1.doc trỏ tới vb1.doc.\na) Không, khác inode.\nb) Không, quyền riêng biệt.\nc) 1.\nd) Biết được, ls -l hiển thị dạng \"slk1.doc -> vb1.doc\".",
+ ideas:[
+   {label:"Tạo symbolic link (soft link)", kws:["symbolic","soft link","lien ket mem","liên kết mềm"]},
+   {label:"a) Không cùng inode", kws:["khong","không"]},
+   {label:"b) Quyền không giống nhau", kws:["khong","không"]},
+   {label:"c) Link count = 1", kws:["1"]},
+   {label:"d) ls -l hiện dạng mũi tên -> ", kws:["->","mui ten","mũi tên"]}
+ ]},
+
+{cat:"Hard/Symbolic link", type:"mcq",
+ q:"Lần lượt: ln -s vb2.doc slk2.doc; chmod 000 slk2.doc sẽ có tác dụng:",
+ options:["Xóa tất cả các quyền truy nhập của slk2.doc","Xóa tất cả các quyền truy nhập vb2.doc và slk2.doc","Xóa tất cả các quyền truy nhập vb2.doc","Không thực hiện được"], correct:2,
+ explain:"chmod mặc định dereference qua symlink, tác động thẳng lên file gốc (vb2.doc) — vì Linux không có khái niệm quyền riêng thật sự trên symlink."},
+
+{cat:"Hard/Symbolic link", type:"mcq",
+ q:"Lần lượt: ln -s vb3.doc slk3.doc; rm vb3.doc — kết quả?",
+ options:["Không thực hiện được","Xóa vb3.doc nhưng slk3.doc vẫn đọc được bình thường","Xóa vb3.doc và không thể đọc được nội dung của slk3.doc","Xóa cả hai vb3.doc và slk3.doc"], correct:2,
+ explain:"vb3.doc bị xóa, slk3.doc trở thành liên kết \"gãy\" (dangling symlink), không đọc được nội dung."},
+
+{cat:"Hard/Symbolic link", type:"mcq",
+ q:"Sau ln -s vb4.doc slk4.doc, thực hiện rm slk4.doc thì:",
+ options:["Không thực hiện được","Xóa slk4.doc và không ảnh hưởng gì tới vb4.doc","Xóa slk4.doc và vb4.doc không truy nhập được","Xóa cả vb4.doc và slk4.doc"], correct:1,
+ explain:"Xóa symlink chỉ xóa cái tên liên kết, file gốc vb4.doc hoàn toàn không bị ảnh hưởng."},
+
+{cat:"umask", type:"mcq",
+ q:"Sau lệnh umask 777, thực hiện cat > test.doc thì:",
+ options:["Tạo test.doc có tất cả các quyền đọc, ghi, thực thi cho mọi người","Tạo test.doc không có quyền nào với tất cả mọi người","Không tạo được tập tin test.doc","Xem nội dung của test.doc"], correct:1,
+ explain:"Quyền mặc định file mới = 666. 666 − umask 777 (theo từng bit) = 000 → không quyền nào."},
+
+{cat:"umask", type:"essay",
+ q:"Để mặc nhiên sau khi tạo tập tin/thư mục, có tất cả quyền cho chủ nhân và chỉ quyền đọc cho nhóm/người khác, phải thực hiện lệnh gì? (umask)",
+ model:"umask 033\n(default thư mục 777 − 033 = 744: rwx cho owner, r cho group, r cho other)",
+ ideas:[{label:"umask 033", kws:["033"]}]},
+
+{cat:"Thao tác file", type:"mcq",
+ q:"Lệnh ls -l text?.txt (đã có text1,2,3.txt) sẽ thực hiện:",
+ options:["Không thực hiện được vì ls chỉ dùng cho thư mục","Liệt kê tên các tập tin khớp mẫu","Liệt kê chi tiết các tập tin khớp mẫu: kích thước, số liên kết, ngày giờ, owner, group...","Xem nội dung các tập tin khớp mẫu"], correct:2,
+ explain:"Dấu ? khớp đúng 1 ký tự. ls -l luôn hiển thị thông tin chi tiết (long format), không chỉ tên."},
+
+{cat:"Thao tác file", type:"mcq",
+ q:"Lệnh cat text?.txt sẽ thực hiện:",
+ options:["Không thực hiện được","Xem nội dung các tập tin khớp mẫu (text1.txt, text2.txt...)","Nối các tập tin khớp mẫu để tạo thành tập tin mới","Chỉ xem nội dung tập tin có tên đúng là text?.txt"], correct:1,
+ explain:"cat hiển thị nội dung nối tiếp ra màn hình các file khớp mẫu, không tạo file mới (vì không có >)."},
+
+{cat:"Thao tác file", type:"mcq",
+ q:"Lệnh cat > text*.txt khi đã tồn tại text1.txt, text2.txt, text3.txt sẽ:",
+ options:["Không thực hiện được","Tạo tập tin có tên text*.txt","Ghi nội dung màn hình thành tập tin text*.txt","Xem nội dung của tất cả các tập tin khớp mẫu"], correct:0,
+ explain:"Dấu * được shell mở rộng thành nhiều tên file cùng lúc, bash báo lỗi \"ambiguous redirect\" vì không biết ghi vào file nào."},
+
+{cat:"Quản lý user", type:"mcq",
+ q:"Đăng nhập root. Lệnh useradd temp (không chỉ định group) thực hiện:",
+ options:["Tạo user temp thuộc group root","Tạo user temp thuộc group temp","Tạo user temp không thuộc group nào cả","Tạo user temp mà khi đăng nhập không cần password"], correct:1,
+ explain:"Linux hiện đại mặc định tạo \"user private group\" trùng tên username (temp) cho mỗi user mới."},
+
+{cat:"Owner & group", type:"mcq",
+ q:"temp có home /home/temp. Root chạy: cat > /home/temp/vb1.txt — tập tin này có owner/group gì?",
+ options:["Group temp, owner root","Group root, owner root","Group temp, owner temp","Không thực hiện được lệnh này"], correct:1,
+ explain:"File luôn thuộc về người tạo ra nó (root) với group mặc định của người tạo, không tự động theo chủ thư mục chứa nó."},
+
+{cat:"Owner & group", type:"mcq",
+ q:"user1: mkdir EX; cat > EX/vb1.txt. Lệnh chgrp -R user2 EX sẽ:",
+ options:["Không thực hiện được","Nhóm chủ nhân mới của EX và vb1.txt sẽ là user2","vb1.txt có nhóm mới là user2, EX vẫn giữ nguyên nhóm user1","EX có nhóm mới là user2, vb1.txt vẫn giữ nguyên nhóm user1"], correct:1,
+ explain:"-R áp dụng đệ quy: cả thư mục EX và mọi file bên trong (vb1.txt) đều đổi nhóm sang user2."},
+
+{cat:"Owner & group", type:"mcq",
+ q:"Root: ln vb1.doc hlk1.doc (hard link); sau đó chgrp temp vb1.doc sẽ:",
+ options:["Đổi nhóm của vb1.doc thành temp","Đổi nhóm của hlk1.doc thành temp","Đổi nhóm của cả vb1.doc và hlk1.doc thành temp","Không thực hiện được"], correct:2,
+ explain:"Hard link chung 1 inode, group là thuộc tính của inode, nên cả hai tên đều bị đổi theo."},
+
+{cat:"Owner & group", type:"mcq",
+ q:"Root: ln vb2.doc hlk2.doc; sau đó chown temp hlk2.doc sẽ:",
+ options:["Đổi owner của hlk2.doc thành temp","Đổi owner của vb2.doc thành temp","Đổi owner của cả hlk2.doc và vb2.doc thành temp","Không thực hiện được"], correct:2,
+ explain:"Tương tự chgrp, chown trên 1 hard link đổi luôn owner của inode dùng chung, ảnh hưởng cả hai tên."},
+
+{cat:"Owner & group", type:"mcq",
+ q:"Root: ln -s text1.txt slk1.txt. Lệnh chgrp --dereference temp text1.txt sẽ:",
+ options:["text1.txt có nhóm mới là temp","slk1.txt có nhóm mới là temp","Cả hai có nhóm mới là temp","Không thực hiện được"], correct:0,
+ explain:"Lệnh chạy trực tiếp trên text1.txt (file thật). slk1.txt (symlink) là một tên riêng, không bị ảnh hưởng."},
+
+{cat:"Owner & group", type:"mcq",
+ q:"Root: ln -s text1.txt slk1.txt. Lệnh chown -h temp slk1.txt sẽ:",
+ options:["Chủ nhân mới của slk1.txt là temp","Chủ nhân mới của text1.txt là temp","Cả hai có chủ nhân mới là temp","Không thực hiện được"], correct:0,
+ explain:"-h nghĩa là tác động lên chính symlink (không dereference sang file gốc), nên chỉ slk1.txt đổi owner."},
+
+{cat:"Quyền & chmod", type:"mcq",
+ q:"Root: sau chmod 1000 vb5.txt, lệnh rm –f vb5.txt sẽ:",
+ options:["Xóa tập tin vb5.txt","Không thực hiện được","Xóa nếu chủ nhân là root","Xóa nếu nhóm chủ nhân là root"], correct:0,
+ explain:"Root luôn có quyền xóa bất kể permission của file; -f còn bỏ qua mọi xác nhận. Sticky bit (1000) trên file thường cũng không có tác dụng đặc biệt."},
+
+{cat:"Quyền & chmod", type:"mcq",
+ q:"user1: sau chmod ugo-rx test.txt, lệnh rm -f test.txt sẽ:",
+ options:["Không thực hiện được","Xóa tập tin test.txt","Chỉ xóa được nếu chủ nhân là root","Chỉ xóa được nếu nhóm chủ nhân là root"], correct:1,
+ explain:"rm phụ thuộc quyền GHI của thư mục cha (nơi chứa file), không phụ thuộc quyền của chính file đó."},
+
+{cat:"Quyền & chmod", type:"essay",
+ q:"Hai lệnh chmod a-wrx a.txt và chmod ugo= a.txt có tương đương nhau không? Nếu có, chúng thực hiện công việc gì?",
+ model:"Có, tương đương. Cả hai đều gán lại: owner, group, other đều không có quyền đọc/ghi/thực thi nào trên a.txt.",
+ ideas:[{label:"Có, tương đương nhau", kws:["co","có","tuong duong","tương đương"]},{label:"Xóa hết quyền của owner/group/other", kws:["khong co quyen","không có quyền","xoa het quyen","xóa hết quyền"]}]},
+
+{cat:"Thao tác file", type:"essay",
+ q:"Giả sử đã có test1.txt. Hai lệnh ls -Rl /home > test1.txt (1) và ls -Rl /home >> test1.txt | more (2) có cho kết quả giống nhau không? Kết quả từng lệnh là gì?",
+ model:"Không giống nhau.\n(1) Tạo lại (ghi đè) test1.txt với nội dung liệt kê đệ quy của /home.\n(2) Nối thêm nội dung liệt kê đệ quy của /home vào cuối test1.txt hiện có, và xem nội dung theo từng trang màn hình bằng more.",
+ ideas:[
+   {label:"Không giống nhau", kws:["khong giong","không giống","khac nhau","khác nhau"]},
+   {label:"(1) > ghi đè nội dung mới", kws:["ghi de","ghi đè","tao moi","tạo mới"]},
+   {label:"(2) >> nối thêm vào cuối file", kws:["noi them","nối thêm","them vao","thêm vào","append"]},
+   {label:"(2) more để xem theo từng trang", kws:["more","tung trang","từng trang"]}
+ ]},
+
+{cat:"Owner & group", type:"mcq",
+ q:"user1 tạo ex1.txt, su root, chạy chown root ex1.txt và chgrp root ex1.txt — kết quả?",
+ options:["ex1.txt có owner mới và group mới đều là root","ex1.txt có group mới là root, owner vẫn là user1","ex1.txt có owner mới là root, group vẫn là user1","Không thực hiện được"], correct:0,
+ explain:"chown đổi owner, chgrp đổi group — cả hai lệnh chạy tuần tự nên cả owner lẫn group đều thành root."},
+
+{cat:"Quyền & chmod", type:"essay",
+ q:"Để mặc nhiên file mới có đủ quyền cho chủ, chỉ quyền đọc cho nhóm và người khác, dùng lệnh gì?",
+ model:"chmod 744 filename\n(rwx cho owner, r cho group, r cho other)",
+ ideas:[{label:"chmod 744", kws:["744"]}]},
+
+{cat:"Mount & filesystem", type:"mcq",
+ q:"Root: cat > test.txt; mount /dev/cdrom test.txt — kết quả?",
+ options:["Tạo test.txt và mount cdrom với mount point là test.txt","Tạo test.txt và không mount được cdrom","Tạo test.txt và mount cdrom vào /mnt/cdrom","Tất cả đều sai"], correct:1,
+ explain:"Mount point bắt buộc phải là một THƯ MỤC, không thể là file thường như test.txt."},
+
+{cat:"Tiến trình & init", type:"mcq",
+ q:"Lệnh rm -Rf /proc/1170 có tác dụng:",
+ options:["Xóa thư mục tiến trình /proc/1170","Chỉ xóa được nếu size của nó là 0","Không thực hiện được","Nếu login bằng root thì sẽ xóa được /proc/1170"], correct:2,
+ explain:"/proc là hệ thống tập tin ảo do kernel quản lý động, không thể xóa bằng rm dù là root."},
+
+{cat:"Tiến trình & init", type:"mcq",
+ q:"Lệnh cat > /proc/cpuinfo sẽ:",
+ options:["Tạo tập tin cpuinfo trong /proc","Không thực hiện được","Xem nội dung của /proc/cpuinfo","Xuất nội dung màn hình ra /proc/cpuinfo"], correct:1,
+ explain:"/proc/cpuinfo là file ảo chỉ đọc do kernel sinh ra, không thể ghi đè."},
+
+{cat:"Mount & filesystem", type:"mcq",
+ q:"Với dấu nhắc lệnh và lệnh sau: #mount /dev/cdrom / ta có được:",
+ options:["cdrom mount ở /","Không mount được cdrom","Mount cdrom với mount point là /mnt/cdrom","Mount cdrom với mount point là /root"], correct:0,
+ explain:"Mount point được chỉ định rõ ràng là / (thư mục gốc)."},
+
+{cat:"Mount & filesystem", type:"mcq",
+ q:"Lệnh mount /dev/cdrom (không chỉ mount point) có tác dụng:",
+ options:["Mount với mount point là thư mục hiện hành","Mount với mount point là /root","Mount với mount point là /mnt/cdrom","Không thực hiện được vì không chỉ ra mount point"], correct:2,
+ explain:"Khi thiếu 1 trong 2 tham số, mount tra cứu /etc/fstab để lấy mount point tương ứng với thiết bị (thường cấu hình sẵn là /mnt/cdrom)."},
+
+{cat:"Mount & filesystem", type:"mcq",
+ q:"Lệnh mount /mnt/cdrom (không chỉ thiết bị) sẽ:",
+ options:["Mount cdrom với mount point là /mnt/cdrom","Mount cdrom với mount point là thư mục hiện hành","Không thực hiện được","Mount cdrom với mount point là /dev/cdrom"], correct:0,
+ explain:"Tương tự trên, mount tra /etc/fstab dựa theo mount point đã cho để tìm ra thiết bị tương ứng."},
+
+{cat:"Mount & filesystem", type:"mcq",
+ q:"Lệnh mount /mnt/cdrom /dev sẽ:",
+ options:["Mount với mount point là /dev","Không thực hiện được","Mount với mount point là /mnt/cdrom","Nếu login bằng root thì lệnh này thực hiện được"], correct:0,
+ explain:"Cú pháp mount SOURCE DEST: /mnt/cdrom là nguồn, /dev là điểm gắn kết (mount point)."},
+
+{cat:"Mount & filesystem", type:"essay",
+ q:"Để truy cập dữ liệu trên USB đã mount bằng mount /dev/sdc1 /Myflash, muốn gỡ (unmount) thì thực hiện lệnh gì?",
+ model:"umount /Myflash\n(hoặc umount /dev/sdc1)",
+ ideas:[{label:"Dùng lệnh umount", kws:["umount"]}]},
+
+{cat:"Mount & filesystem", type:"essay",
+ q:"Với thư mục hiện hành là /, hai lệnh df và df / có tác dụng giống nhau không? Nếu không, tác dụng từng lệnh là gì?",
+ model:"Không giống nhau. df: liệt kê dung lượng của TẤT CẢ hệ thống tập tin đang mount. df /: chỉ hiển thị thông tin của phân vùng chứa thư mục /.",
+ ideas:[{label:"Không giống nhau", kws:["khong giong","không giống","khac nhau","khác nhau"]},{label:"df: hiển thị tất cả filesystem đang mount", kws:["tat ca","tất cả"]},{label:"df /: chỉ hiển thị phân vùng chứa /", kws:["chi","chỉ","phan vung","phân vùng"]}]},
+
+{cat:"Mount & filesystem", type:"essay",
+ q:"Mounting một thiết bị là gì? Sau khi mount, mount point của thiết bị đó là gì?",
+ model:"Mounting: gắn kết một thiết bị lưu trữ vào cây thư mục hệ thống để truy cập nội dung của nó.\nMount point: thư mục dùng làm điểm truy cập vào nội dung của thiết bị sau khi mount.",
+ ideas:[{label:"Mounting = gắn kết thiết bị vào cây thư mục", kws:["gan ket","gắn kết","cay thu muc","cây thư mục"]},{label:"Mount point = thư mục truy cập nội dung thiết bị", kws:["thu muc","thư mục","truy cap","truy cập"]}]},
+
+{cat:"Mount & filesystem", type:"essay",
+ q:"Gọi tên và cho biết ý nghĩa của root, /root và /.",
+ model:"root: tài khoản quản trị hệ thống (superuser), toàn quyền.\n/root: thư mục home của user root.\n/: thư mục gốc của toàn bộ hệ thống tập tin.",
+ ideas:[{label:"root = tài khoản quản trị (superuser)", kws:["quan tri","quản trị","superuser","sieu nguoi dung","siêu người dùng"]},{label:"/root = home của user root", kws:["home"]},{label:"/ = thư mục gốc hệ thống", kws:["thu muc goc","thư mục gốc","goc","gốc"]}]},
+
+{cat:"Mount & filesystem", type:"essay",
+ q:"Ý nghĩa của file /etc/fstab? Giải thích dòng:\n/dev/cdrom /mnt/cdrom iso9660 user,noauto,ro 0 0",
+ model:"/etc/fstab: danh sách các hệ thống tập tin được mount tự động lúc khởi động, hoặc dữ liệu tra cứu khi lệnh mount thiếu tham số.\nDòng ví dụ: /dev/cdrom = thiết bị nguồn; /mnt/cdrom = mount point; iso9660 = kiểu filesystem (định dạng CD); user = cho phép user thường mount; noauto = không tự mount lúc boot; ro = chỉ đọc; 0 0 = không dump backup, không fsck kiểm tra.",
+ ideas:[
+   {label:"fstab = danh sách filesystem tự mount lúc boot", kws:["boot","khoi dong","khởi động","tu dong","tự động"]},
+   {label:"/dev/cdrom = thiết bị", kws:["thiet bi","thiết bị"]},
+   {label:"/mnt/cdrom = mount point", kws:["mount point","diem gan ket","điểm gắn kết"]},
+   {label:"iso9660 = kiểu filesystem", kws:["iso9660","kieu he thong tap tin","kiểu hệ thống tập tin","filesystem"]},
+   {label:"user = user thường được phép mount", kws:["user thuong","user thường"]},
+   {label:"noauto = không tự mount lúc boot", kws:["noauto","khong tu dong","không tự động"]},
+   {label:"ro = chỉ đọc", kws:["ro","chi doc","chỉ đọc","read-only","read only"]}
+ ]},
+
+{cat:"Tiến trình & init", type:"essay",
+ q:"Trong Linux, thư mục tiến trình là thư mục gì và đặc điểm của nó là gì?",
+ model:"Là /proc — hệ thống tập tin ẢO (virtual filesystem), không tồn tại thật trên đĩa, do kernel tạo động. Chứa thông tin từng tiến trình (mỗi PID có thư mục con /proc/PID) và thông tin hệ thống/phần cứng.",
+ ideas:[{label:"Là /proc", kws:["/proc","proc"]},{label:"Hệ thống tập tin ảo (virtual), do kernel tạo động", kws:["ao","ảo","virtual","kernel"]},{label:"Chứa thông tin tiến trình theo PID", kws:["pid","tien trinh","tiến trình"]}]},
+
+{cat:"Tiến trình & init", type:"essay",
+ q:"Ý nghĩa của tập tin /etc/inittab? Các thành phần và ý nghĩa ngắn gọn của từng phần?",
+ model:"File cấu hình cho tiến trình init (SysV init) — định nghĩa runlevel mặc định và các tiến trình cần khởi chạy ở mỗi runlevel. Mỗi dòng: id:runlevels:action:process.",
+ ideas:[{label:"Cấu hình cho tiến trình init", kws:["init"]},{label:"Định nghĩa runlevel mặc định", kws:["runlevel"]},{label:"Format dòng: id:runlevels:action:process", kws:["id","action","process"]}]},
+
+{cat:"umask", type:"essay",
+ q:"(Nhắc lại) Để mặc nhiên sau khi tạo tập tin, tập tin có tất cả quyền cho chủ nhân và chỉ quyền đọc cho nhóm/người khác, dùng lệnh gì?",
+ model:"umask 033",
+ ideas:[{label:"umask 033", kws:["033"]}]},
+
+{cat:"Shell scripting", type:"mcq",
+ q:"# for f in * ; do if grep –l 'text' $f; then more $f; fi; done — kết quả?",
+ options:["Lệnh này sai và báo lỗi","Liệt kê danh sách tên tập tin chứa chuỗi 'text' trong thư mục hiện hành","Xem nội dung các tập tin chứa chuỗi 'text' trong thư mục hiện hành","Xem nội dung tập tin text trong thư mục hiện hành"], correct:2,
+ explain:"grep -l dùng làm điều kiện kiểm tra (có match hay không); nếu có, more $f hiển thị nội dung file đó theo từng trang."},
+
+{cat:"Shell scripting", type:"mcq",
+ q:"#first=\"Hello World\"\n#echo $first — kết quả?",
+ options:["Lệnh này sai và báo lỗi","Hello World","first","$Hello World"], correct:1,
+ explain:"echo $first thay biến bằng giá trị đã gán."},
+
+{cat:"Shell scripting", type:"mcq",
+ q:"#x= 50+1\n#echo \"\\$x\" — kết quả? (chú ý khoảng trắng sau dấu =)",
+ options:["50+1","51","$x","Các kết quả trên đều sai"], correct:2,
+ explain:"Dấu \\ trước $ trong echo escape ký tự $, nên luôn in ra chữ literal \"$x\", bất kể lệnh gán phía trên đúng hay sai cú pháp."},
+
+{cat:"Shell scripting", type:"mcq",
+ q:"#y=20\n#echo $(($y+1)) — kết quả?",
+ options:["$y+1","21","20+1","Lệnh này sai và báo lỗi"], correct:1,
+ explain:"$((...)) là cú pháp tính toán số học (arithmetic expansion): 20+1 = 21."},
+
+{cat:"Shell scripting", type:"mcq",
+ q:"#for for in for for for; do echo $for; done — kết quả?",
+ options:["Lệnh này sai cú pháp và báo lỗi","Kết quả là for","Kết quả là for for for, mỗi chữ trên một dòng","Lệnh này làm máy lặp vô tận và bị treo"], correct:2,
+ explain:"\"for\" là tên biến hợp lệ. Vòng lặp có 3 giá trị \"for for for\" sau in, mỗi lần gán $for=\"for\" rồi echo — in ra 3 lần."},
+
+{cat:"Shell scripting", type:"mcq",
+ q:"#x=1; while test \"$x\" -le 5; do echo \"$x\"; x=$(($x+1)); done — kết quả?",
+ options:["Lệnh này sai cú pháp","Kết quả là 1 2 3 4, mỗi số một dòng","Kết quả là 2 3 4 5, mỗi số một dòng","Kết quả là 1 2 3 4 5, mỗi số một dòng"], correct:3,
+ explain:"Vòng lặp chạy khi x ≤ 5, in giá trị rồi tăng dần: 1,2,3,4,5."},
+
+{cat:"Shell scripting", type:"essay",
+ q:"#if [ -f a.txt ]; then cat a.txt; else echo \"file not found\"; fi — cho biết kết quả.",
+ model:"Nếu thư mục hiện hành có file thường a.txt thì hiển thị nội dung bằng cat; nếu không có thì in ra \"file not found\".",
+ ideas:[{label:"Kiểm tra file a.txt tồn tại (là file thường)", kws:["-f","file thuong","file thường","ton tai","tồn tại"]},{label:"Có thì cat hiển thị nội dung", kws:["cat","hien thi","hiển thị"]},{label:"Không có thì in file not found", kws:["file not found","khong co","không có"]}]},
+
+{cat:"Shell scripting", type:"mcq",
+ q:"# if test -e a.txt; then cat a.txt; fi — kết quả?",
+ options:["Lệnh sai cú pháp","Nếu có a.txt trong thư mục hiện hành thì hiển thị nội dung","Nếu không tồn tại a.txt thì tạo tập tin mới a.txt","Kết quả khác"], correct:1,
+ explain:"-e kiểm tra sự tồn tại (bất kể loại: file, thư mục, symlink...). Nếu tồn tại, cat hiển thị nội dung."},
+
+{cat:"Shell scripting", type:"essay",
+ q:"#echo \"Nhap ky tu:\"; read char; while [ \"$char\" != \"z\" ]; do echo \"Nhap ky tu:\"; read char; done — cho biết kết quả.",
+ model:"Liên tục yêu cầu nhập ký tự; vòng lặp lặp lại hỏi và đọc input cho đến khi người dùng nhập đúng ký tự \"z\" thì thoát khỏi vòng lặp.",
+ ideas:[{label:"Lặp lại yêu cầu nhập ký tự", kws:["lap","lặp","nhap","nhập"]},{label:"Thoát khi nhập đúng ký tự z", kws:["z","thoat","thoát"]}]},
+
+{cat:"Shell scripting", type:"mcq",
+ q:"#set 100 300 500 abc 700 def\n#echo $3 — kết quả?",
+ options:["Lệnh sai và báo lỗi","3","500","Kết quả khác"], correct:2,
+ explain:"set gán các tham số vị trí $1 $2 $3...; $3 là tham số thứ 3 = 500."},
+];
+
+// ---------- STATE ----------
+let order = DATA.map((_,i)=>i);
+let idx = 0;
+let currentFilter = "ALL";
+let answered = {}; // idx -> {status:'correct'|'wrong', score:0-100}
+
+// ---------- helpers ----------
+function normalize(s){
+  return s.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'') // strip diacritics
+    .replace(/đ/g,'d')
+    .replace(/[^a-z0-9\$\/\.\-\+\!\*\>\<\?]+/g,' ')
+    .trim();
+}
+
+const categorySelect = document.getElementById('categorySelect');
+const cats = ["ALL", ...new Set(DATA.map(d=>d.cat))];
+categorySelect.innerHTML = cats.map(c=>`<option value="${c}">${c==='ALL'?'Tất cả chủ đề':c}</option>`).join('');
+
+function activeIndices(){
+  return order.filter(i=> currentFilter==="ALL" || DATA[i].cat===currentFilter);
+}
+
+function updateStats(){
+  const list = activeIndices();
+  const total = list.length;
+  const doneList = list.filter(i=>answered[i]!==undefined);
+  const done = doneList.length;
+  const avg = done? Math.round(doneList.reduce((s,i)=>s+answered[i].score,0)/done) : 0;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statAvg').textContent = avg+'%';
+  document.getElementById('progressFill').style.width = total? (done/total*100)+'%' : '0%';
+}
+
+function renderMCQ(item, i){
+  const prev = answered[i];
+  const optsHtml = item.options.map((opt,oi)=>{
+    let cls = 'opt';
+    if(prev!==undefined){
+      cls += ' disabled';
+      if(oi===item.correct) cls += ' correct';
+      else if(oi===prev.picked) cls += ' wrong';
+      else cls += ' dim';
+    }
+    return `<button class="${cls}" data-oi="${oi}" ${prev!==undefined?'disabled':''}>${String.fromCharCode(97+oi)}) ${opt}</button>`;
+  }).join('');
+
+  return `
+    <div class="face-tag"><span>${item.cat}</span><span class="qtype-badge">TRẮC NGHIỆM</span></div>
+    <div class="qtext">${item.q}</div>
+    <div class="opt-list">${optsHtml}</div>
+    ${prev!==undefined ? `<div class="explain">${item.explain}</div>` : ''}
+  `;
+}
+
+function scoreEssay(item, userText){
+  const norm = normalize(userText);
+  let matched = 0;
+  const rows = item.ideas.map(idea=>{
+    const hit = idea.kws.some(k=> norm.includes(normalize(k)));
+    if(hit) matched++;
+    return {label:idea.label, hit};
+  });
+  const pct = item.ideas.length? Math.round(matched/item.ideas.length*100) : 0;
+  return {pct, rows};
+}
+
+function renderEssay(item, i){
+  const prev = answered[i];
+  let bodyExtra = '';
+  if(prev!==undefined){
+    const cls = prev.score>=70?'good':(prev.score>=40?'mid':'low');
+    bodyExtra = `
+      <div class="score-box">
+        <div class="score-pct ${cls}">${prev.score}% ý đúng</div>
+        ${prev.rows.map(r=>`<div class="idea-row"><span class="idea-mark ${r.hit?'yes':'no'}">${r.hit?'✓':'✗'}</span><span>${r.label}</span></div>`).join('')}
+        <div class="model-answer"><span class="lbl">Đáp án mẫu</span>${item.model}</div>
+      </div>`;
+  }
+  return `
+    <div class="face-tag"><span>${item.cat}</span><span class="qtype-badge">TỰ LUẬN</span></div>
+    <div class="qtext">${item.q}</div>
+    <textarea id="essayInput" placeholder="Gõ câu trả lời của bạn ở đây..." ${prev!==undefined?'disabled':''}>${prev? (prev.userText||'') : ''}</textarea>
+    <button class="grade-btn" id="gradeBtn" ${prev!==undefined?'disabled':''}>Chấm điểm</button>
+    ${bodyExtra}
+  `;
+}
+
+function render(){
+  const list = activeIndices();
+  const qcard = document.getElementById('qcard');
+
+  if(list.length===0){
+    qcard.innerHTML = `<div class="empty-state"><div class="big">—</div>Không có câu nào trong bộ lọc này.</div>`;
+    updateStats();
+    return;
+  }
+  if(idx>=list.length) idx=0;
+  const i = list[idx];
+  const item = DATA[i];
+
+  const numTag = `<div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Câu ${idx+1}/${list.length}</div>`;
+
+  if(item.type==='mcq'){
+    qcard.innerHTML = numTag + renderMCQ(item, i);
+    if(answered[i]===undefined){
+      qcard.querySelectorAll('.opt').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const oi = parseInt(btn.dataset.oi);
+          answered[i] = {status: oi===item.correct?'correct':'wrong', score: oi===item.correct?100:0, picked: oi};
+          render();
+        });
+      });
+    }
+  } else {
+    qcard.innerHTML = numTag + renderEssay(item, i);
+    if(answered[i]===undefined){
+      const gradeBtn = document.getElementById('gradeBtn');
+      gradeBtn.addEventListener('click', ()=>{
+        const text = document.getElementById('essayInput').value;
+        const {pct, rows} = scoreEssay(item, text);
+        answered[i] = {status: pct>=70?'correct':'partial', score: pct, rows, userText:text};
+        render();
+      });
+    }
+  }
+  updateStats();
+}
+
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  const list = activeIndices();
+  if(list.length===0) return;
+  idx = (idx+1) % list.length;
+  render();
+});
+document.getElementById('prevBtn').addEventListener('click', ()=>{
+  const list = activeIndices();
+  if(list.length===0) return;
+  idx = (idx-1+list.length) % list.length;
+  render();
+});
+document.getElementById('categorySelect').addEventListener('change',(e)=>{
+  currentFilter = e.target.value;
+  idx = 0;
+  render();
+});
+document.getElementById('shuffleBtn').addEventListener('click', ()=>{
+  for(let i=order.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  idx = 0;
+  render();
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  answered = {};
+  idx = 0;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
